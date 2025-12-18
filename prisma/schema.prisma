@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model user {
+  id        Int         @id @default(autoincrement())
+  username  String      @unique(map: "username") @db.VarChar(100)
+  password  String      @db.VarChar(100)
+  fullname  String      @db.VarChar(100)
+  role      Role        @default(USER)
+  userPlant userPlant[]
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model userPlant {
+  id                Int             @id @default(autoincrement())
+  name              String          @db.VarChar(100)
+  imageUrl          String          @db.VarChar(255)
+  care_instructions String?         @db.Text
+  water_frequency   Int             @db.Int
+  sunlight          String?         @db.VarChar(255)
+  soilType          String?         @db.VarChar(255)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @default(now())
+  userId            Int
+  plantBaseId       Int?
+  user              user            @relation(fields: [userId], references: [id])
+  base              plantBase?      @relation(fields: [plantBaseId], references: [id])
+  plantProgress     plantProgress[]
+}
+
+model plantBase {
+  id                Int         @id @default(autoincrement())
+  name              String      @db.VarChar(100)
+  latinName         String      @db.VarChar(100)
+  water_frequency   Int?        @db.Int
+  imageUrl          String?
+  sunlight          String?     @db.VarChar(255)
+  soilType          String?     @db.VarChar(255)
+  care_instructions String?     @db.Text
+  isVerifed         Boolean     @default(false)
+  generateBy        String      @default("USER")
+  userPlant         userPlant[]
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @default(now())
+}
+
+model plantProgress {
+  id           Int      @id @default(autoincrement())
+  userPlantId  Int
+  imageUrl     String
+  notes        String?
+  progressType String? // e.g. watering, new_leaf, blooming
+  growthStage  String? // e.g. seedling, growing, flowering
+  condition    String? // e.g. healthy, wilted, pest_detected
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userPlant userPlant @relation(fields: [userPlantId], references: [id])
+}
